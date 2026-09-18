@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block title %}Страница не найдена — YaCut{% endblock %}
+
+{% block content %}
+<section class="container text-center my-5 py-5">
+  <h1>404</h1>
+  <p class="lead">Такой страницы нет или короткая ссылка не существует.</p>
+  <a class="btn btn-primary" href="{{ url_for('index_view') }}">Вернуться на главную</a>
+</section>
+{% endblock %}

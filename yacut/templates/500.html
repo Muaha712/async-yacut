@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block title %}Ошибка сервера — YaCut{% endblock %}
+
+{% block content %}
+<section class="container text-center my-5 py-5">
+  <h1>500</h1>
+  <p class="lead">На сервере произошла ошибка. Попробуйте повторить запрос позже.</p>
+  <a class="btn btn-primary" href="{{ url_for('index_view') }}">Вернуться на главную</a>
+</section>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}Загрузка файлов — YaCut{% endblock %}
+
+{% block content %}
+<section class="container my-5 px-4">
+  <h1 class="text-center">Загрузка файлов</h1>
+  <p class="text-center my-4">Выберите файлы для загрузки на Яндекс Диск.</p>
+
+  <div class="row my-3">
+    <div class="col-lg-6 offset-lg-3">
+      <form method="post" enctype="multipart/form-data" novalidate>
+        {{ form.hidden_tag() if form else '' }}
+        <div class="form-group">
+          {% if form %}
+            {{ form.files(class="form-control-file", multiple=true) }}
+            {% for error in form.files.errors %}
+              <div class="text-danger mt-1">{{ error }}</div>
+            {% endfor %}
+          {% else %}
+            <input class="form-control-file" type="file" name="files" id="files" multiple required>
+          {% endif %}
+        </div>
+        <button class="btn btn-primary" type="submit">Загрузить</button>
+      </form>
+    </div>
+  </div>
+
+  {% if uploaded_files %}
+    <div class="row mt-4">
+      <div class="col-lg-6 offset-lg-3">
+        {% for file in uploaded_files %}
+          <div class="d-flex justify-content-between border-bottom py-2">
+            <span>{{ file.name }}</span>
+            <a class="regular-link" href="{{ file.short_link }}">{{ file.short_link }}</a>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

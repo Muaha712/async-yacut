@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}YaCut — укоротитель ссылок{% endblock %}
+
+{% block content %}
+<section class="container my-5 px-4">
+  <h1 class="text-center"><span class="text-danger">Ya</span>Cut</h1>
+  <p class="text-center my-4">
+    Создайте короткую ссылку автоматически или предложите свой вариант
+  </p>
+
+  <div class="row my-3">
+    <div class="col-lg-6 offset-lg-3">
+      <form method="post" novalidate>
+        {{ form.hidden_tag() if form else '' }}
+
+        <div class="form-group">
+          {{ form.original_link(class="form-control form-control-lg", placeholder="Длинная ссылка",
+          autocomplete="url") if form else '' }}
+          {% if form and form.original_link.errors %}
+            {% for error in form.original_link.errors %}
+              <div class="text-danger mt-1">{{ error }}</div>
+            {% endfor %}
+          {% endif %}
+        </div>
+
+        <div class="form-group">
+          {{ form.custom_id(class="form-control form-control-lg",
+          placeholder="Ваш вариант короткой ссылки") if form else '' }}
+          {% if form and form.custom_id.errors %}
+            {% for error in form.custom_id.errors %}
+              <div class="text-danger mt-1">{{ error }}</div>
+            {% endfor %}
+          {% endif %}
+        </div>
+
+        {% if form %}
+          {{ form.submit(class="btn btn-primary") }}
+        {% else %}
+          <button type="submit" class="btn btn-primary">Создать</button>
+        {% endif %}
+      </form>
+    </div>
+  </div>
+
+  {% if short_link %}
+    <div class="row mt-4">
+      <div class="col-lg-6 offset-lg-3">
+        <div class="alert alert-success text-center" role="status">
+          Ваша короткая ссылка:
+          <a href="{{ short_link }}">{{ short_link }}</a>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
