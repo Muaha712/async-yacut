@@ -23,10 +23,12 @@ def get_unique_short_id():
 
 
 def _short_link(short_id):
+    """Вернуть короткую ссылку."""
     return f'{request.host_url.rstrip("/")}/{short_id}'
 
 
 def _invalid_custom_id(custom_id):
+    """Проверка на корректность кастомного ID"""
     return (
         not isinstance(custom_id, str)
         or len(custom_id) > SHORT_LINK_LENGTH

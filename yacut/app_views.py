@@ -48,6 +48,7 @@ async def _upload_file(file_storage):
 
 
 def _save_short_link(original):
+    """Сохранение новой короткой ссылки в БД"""
     short_id = get_unique_short_id()
     url_map = URLMap(original=original, short=short_id)
     db.session.add(url_map)
@@ -56,6 +57,7 @@ def _save_short_link(original):
 
 @app.route('/', methods=['GET', 'POST'])
 def index_view():
+    """Главная страница приложения"""
     form = URLMapForm()
     short_link = None
 
