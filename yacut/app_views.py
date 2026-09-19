@@ -134,10 +134,8 @@ def files_view():
         parts = file.original.split('|||', 1)
         if len(parts) == 2:
             name = parts[1]
-            original_url = parts[0]
         else:
             name = unquote(file.original.rsplit('/', 1)[-1])
-            original_url = file.original
         files_to_show.append({
             'name': name,
             'short_link': f'{request.host_url.rstrip("/")}/{file.short}',
