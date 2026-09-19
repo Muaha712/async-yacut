@@ -60,7 +60,7 @@ async def _upload_file(file_storage):
 
         async with session.put(
             upload_data['href'],
-            data=file_storage.stream,
+            data=file_storage.stream.read(),
         ) as response:
             response.raise_for_status()
             location = response.headers.get('Location', '')
