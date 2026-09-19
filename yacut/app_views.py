@@ -121,14 +121,7 @@ def files_view():
             app.logger.error('File upload failed: %s', error)
             flash('Не удалось загрузить файлы. Попробуйте ещё раз.', 'danger')
 
-    all_records = URLMap.query.order_by(URLMap.timestamp.desc()).all()
-    db_files = [
-        {'name': 'file', 'short_link': f'{
-            request.host_url.rstrip("/")}/{r.short}'}
-        for r in all_records
-    ]
-
-    uploaded_files = list(session.pop('new_files', [])) + db_files
+    uploaded_files = list(session.pop('new_files', []))
 
     return render_template(
         'upload.html',
