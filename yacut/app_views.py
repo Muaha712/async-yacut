@@ -1,8 +1,9 @@
 import asyncio
 import os
+from urllib.parse import unquote
 
 import aiohttp
-from flask import flash, redirect, render_template, request
+from flask import flash, redirect, render_template, request, session
 
 from . import app, db
 from .api_views import get_unique_short_id
@@ -14,7 +15,7 @@ RESERVED_SHORT_IDS = {'files'}
 
 
 async def _upload_file(file_storage):
-    """Загрузка файла на диск"""
+    """Загрузка файла на диск. Возвращает кортеж (download_url, filename)."""
     filename = file_storage.filename
     disk_path = f'/{filename}'
 
@@ -41,6 +42,9 @@ async def _upload_file(file_storage):
             data=file_storage.stream,
         ) as response:
             response.raise_for_status()
+            location = response.headers.get('Location', '')
+            if location:
+                filename = unquote(location.rsplit('/', 1)[-1])
 
         async with session.get(
             f'{API_HOST}/download?path=/{filename}',
@@ -49,7 +53,7 @@ async def _upload_file(file_storage):
             response.raise_for_status()
             download_data = await response.json()
 
-    return download_data['href']
+    return download_data['href'], filename
 
 
 def _save_short_link(original):
@@ -98,15 +102,17 @@ def index_view():
 def files_view():
     """Обработка загрузки файлов и отображения списка загруженных ссылок"""
     form = FileDownloadForm()
-    uploaded_files = []
 
     if form.validate_on_submit():
         try:
             for file_storage in form.files.data:
-                download_url = asyncio.run(_upload_file(file_storage))
+                download_url, filename = asyncio.run(
+                    _upload_file(file_storage))
                 short_link = _save_short_link(download_url)
-                uploaded_files.append({
-                    'name': file_storage.filename,
+                if 'new_files' not in session:
+                    session['new_files'] = []
+                session['new_files'].append({
+                    'name': filename,
                     'short_link': short_link,
                 })
             db.session.commit()
@@ -114,6 +120,15 @@ def files_view():
             db.session.rollback()
             app.logger.error('File upload failed: %s', error)
             flash('Не удалось загрузить файлы. Попробуйте ещё раз.', 'danger')
+
+    all_records = URLMap.query.order_by(URLMap.timestamp.desc()).all()
+    db_files = [
+        {'name': 'file', 'short_link': f'{
+            request.host_url.rstrip("/")}/{r.short}'}
+        for r in all_records
+    ]
+
+    uploaded_files = list(session.pop('new_files', [])) + db_files
 
     return render_template(
         'upload.html',
