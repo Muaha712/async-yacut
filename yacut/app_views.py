@@ -135,7 +135,9 @@ def files_view():
                 })
                 _save_short_link(data_to_save)
             db.session.commit()
-        except (aiohttp.ClientError, KeyError, TypeError, RuntimeError) as error:
+        except (
+            aiohttp.ClientError, KeyError, TypeError, RuntimeError
+        ) as error:
             db.session.rollback()
             app.logger.error('File upload failed: %s', error)
             flash('Не удалось загрузить файлы. Попробуйте ещё раз.', 'danger')
