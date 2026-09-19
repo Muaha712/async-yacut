@@ -10,10 +10,6 @@ from .constants import API_HOST
 from .forms import FileDownloadForm, URLMapForm
 from .models import URLMap
 
-DISK_TOKEN = os.getenv(
-    'DISK_TOKEN', 'y0_nbfoiu3445tno35_fd09v854bn2_cs0e8hrb4k')
-AUTH_HEADERS = {'Authorization': f'OAuth {DISK_TOKEN}'}
-
 RESERVED_SHORT_IDS = {'files'}
 
 
@@ -22,6 +18,8 @@ async def _upload_file(file_storage):
     filename = file_storage.filename
     disk_path = f'/{filename}'
 
+    DISK_TOKEN = os.getenv('DISK_TOKEN'
+                           ) or 'y0_nbfoiu3445tno35_fd09v854bn2_cs0e8hrb4k'
     headers = {
         'Authorization': f'OAuth {DISK_TOKEN}',
         'Accept': 'application/json',
