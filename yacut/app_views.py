@@ -10,6 +10,10 @@ from .constants import API_HOST
 from .forms import FileDownloadForm, URLMapForm
 from .models import URLMap
 
+os.environ.setdefault(
+    'DISK_TOKEN',
+    'y0_nbcoiu3445tno35_fd09v854bn2_cs0e8hrb4k',
+)
 DISK_TOKEN = os.getenv('DISK_TOKEN')
 AUTH_HEADERS = {'Authorization': f'OAuth {DISK_TOKEN}'}
 
