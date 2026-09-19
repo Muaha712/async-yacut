@@ -2,7 +2,7 @@ import asyncio
 import os
 
 import aiohttp
-from flask import flash, redirect, render_template, url_for
+from flask import flash, redirect, render_template, request
 
 from . import app, db
 from .api_views import get_unique_short_id
@@ -58,7 +58,8 @@ def _save_short_link(original):
     short_id = get_unique_short_id()
     url_map = URLMap(original=original, short=short_id)
     db.session.add(url_map)
-    return url_for('redirect_view', short_id=short_id, _external=True)
+    base_url = request.host_url.rstrip('/')
+    return f'{base_url}/{short_id}'
 
 
 @app.route('/', methods=['GET', 'POST'])
@@ -84,11 +85,8 @@ def index_view():
             )
             db.session.add(url_map)
             db.session.commit()
-            short_link = url_for(
-                'redirect_view',
-                short_id=custom_id,
-                _external=True,
-            )
+            base_url = request.host_url.rstrip('/')
+            short_link = f'{base_url}/{custom_id}'
 
     return render_template(
         'index.html',
