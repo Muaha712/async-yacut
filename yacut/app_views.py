@@ -3,7 +3,7 @@ import os
 from urllib.parse import unquote
 
 import aiohttp
-from flask import flash, redirect, render_template, request, session
+from flask import flash, redirect, render_template, request
 
 from . import app, db
 from .api_views import get_unique_short_id
@@ -102,6 +102,7 @@ def index_view():
 def files_view():
     """Обработка загрузки файлов и отображения списка загруженных ссылок"""
     form = FileDownloadForm()
+    uploaded_files = []
 
     if form.validate_on_submit():
         try:
@@ -109,9 +110,7 @@ def files_view():
                 download_url, filename = asyncio.run(
                     _upload_file(file_storage))
                 short_link = _save_short_link(download_url)
-                if 'new_files' not in session:
-                    session['new_files'] = []
-                session['new_files'].append({
+                uploaded_files.append({
                     'name': filename,
                     'short_link': short_link,
                 })
@@ -120,8 +119,6 @@ def files_view():
             db.session.rollback()
             app.logger.error('File upload failed: %s', error)
             flash('Не удалось загрузить файлы. Попробуйте ещё раз.', 'danger')
-
-    uploaded_files = list(session.pop('new_files', []))
 
     return render_template(
         'upload.html',
