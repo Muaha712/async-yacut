@@ -1,13 +1,12 @@
 import asyncio
 import os
-import uuid
 
 import aiohttp
 from flask import flash, redirect, render_template, url_for
 
 from . import app, db
 from .api_views import get_unique_short_id
-from .constants import API_HOST, DISK_INFO_URL
+from .constants import API_HOST
 from .forms import FileDownloadForm, URLMapForm
 from .models import URLMap
 
