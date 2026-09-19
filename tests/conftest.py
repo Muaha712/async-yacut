@@ -19,7 +19,7 @@ os.environ['DATABASE_URI'] = _tmp_db_uri
 os.environ['DISK_TOKEN'] = 'y0_nbfoiu3445tno35_fd09v854bn2_cs0e8hrb4k'
 
 PY_URL = 'https://www.python.org'
-TEST_BASE_URL = 'http://localhost'
+TEST_BASE_URL = 'http://'
 
 pytest_plugins = [
     'tests.yandex_disk_mock_server'
