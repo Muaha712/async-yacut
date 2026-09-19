@@ -80,13 +80,3 @@ def get_url(short_id):
     if url_map is None:
         return jsonify(message='Указанный id не найден'), 404
     return jsonify(url=url_map.original)
-
-
-@app.errorhandler(404)
-def api_not_found(error):
-    return jsonify(message='Страница не найдена'), 404
-
-
-@app.errorhandler(500)
-def api_internal_error(error):
-    return jsonify(message='Внутренняя ошибка сервера'), 500
