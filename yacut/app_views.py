@@ -1,8 +1,8 @@
 import asyncio
 import os
+import uuid
 
 import aiohttp
-from dotenv import load_dotenv
 from flask import flash, redirect, render_template, url_for
 
 from . import app, db
@@ -10,8 +10,6 @@ from .api_views import get_unique_short_id
 from .constants import API_HOST, DISK_INFO_URL
 from .forms import FileDownloadForm, URLMapForm
 from .models import URLMap
-
-load_dotenv()
 
 DISK_TOKEN = os.getenv('DISK_TOKEN')
 AUTH_HEADERS = {'Authorization': f'OAuth {DISK_TOKEN}'}
@@ -21,12 +19,21 @@ RESERVED_SHORT_IDS = {'files'}
 
 async def _upload_file(file_storage):
     """Загрузка файла на диск"""
-    disk_path = f'{DISK_INFO_URL}/{file_storage.filename}'
+    filename = file_storage.filename
+    disk_path = f'/{filename}'
 
-    async with aiohttp.ClientSession(headers=AUTH_HEADERS) as session:
+    headers = {
+        'Authorization': f'OAuth {DISK_TOKEN}',
+        'Accept': 'application/json',
+    }
+
+    async with aiohttp.ClientSession() as session:
+        upload_url = (
+            f'{API_HOST}/upload?path={disk_path}&overwrite=true'
+        )
         async with session.get(
-            f'{API_HOST}/upload',
-            params={'path': disk_path, 'overwrite': 'true'},
+            upload_url,
+            headers=headers,
         ) as response:
             response.raise_for_status()
             upload_data = await response.json()
@@ -38,8 +45,8 @@ async def _upload_file(file_storage):
             response.raise_for_status()
 
         async with session.get(
-            f'{API_HOST}/download',
-            params={'path': disk_path},
+            f'{API_HOST}/download?path={disk_path}',
+            headers=headers,
         ) as response:
             response.raise_for_status()
             download_data = await response.json()
