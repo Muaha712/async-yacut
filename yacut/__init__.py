@@ -15,6 +15,7 @@ app.config['SQLALCHEMY_DATABASE_URI'] = os.getenv(
     'sqlite:///db.sqlite3',
 )
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+app.config['SERVER_NAME'] = 'localhost'
 
 db = SQLAlchemy(app)
 

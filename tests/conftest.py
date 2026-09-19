@@ -64,7 +64,6 @@ def _app():
     app.config.update({
         'TESTING': True,
         'WTF_CSRF_ENABLED': False,
-        'SERVER_NAME': 'localhost',
     })
     with app.app_context():
         db.create_all()
