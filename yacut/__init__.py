@@ -20,3 +20,8 @@ from . import api_views, app_views
 from .error_handlers import register_error_handlers
 
 register_error_handlers(app)
+
+
+@app.context_processor
+def inject_upload_endpoint():
+    return {'upload_endpoint': 'files_view'}
