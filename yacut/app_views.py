@@ -1,4 +1,5 @@
 import asyncio
+import json
 import os
 from urllib.parse import unquote
 
@@ -22,6 +23,16 @@ def _run_async(coro):
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)
     return loop.run_until_complete(coro)
+
+
+async def _upload_files_batch(files_data):
+    """
+    Загружает список файлов параллельно и
+    возвращает список кортежей (url, name)
+    """
+    tasks = [_upload_file(fs) for fs in files_data]
+    results = await asyncio.gather(*tasks)
+    return list(results)
 
 
 async def _upload_file(file_storage):
@@ -115,26 +126,27 @@ def files_view():
 
     if form.validate_on_submit():
         try:
-            for file_storage in form.files.data:
-                download_url, filename = _run_async(
-                    _upload_file(file_storage))
-                # Сохраняем имя файла вместе с URL для корректного отображения
-                original_with_name = f'{download_url}|||{filename}'
-                _save_short_link(original_with_name)
+            uploaded_files_data = _run_async(
+                _upload_files_batch(form.files.data))
+            for download_url, filename in uploaded_files_data:
+                data_to_save = json.dumps({
+                    'url': download_url,
+                    'name': filename,
+                })
+                _save_short_link(data_to_save)
             db.session.commit()
-        except (aiohttp.ClientError, KeyError, TypeError) as error:
+        except (aiohttp.ClientError, KeyError, TypeError, RuntimeError) as error:
             db.session.rollback()
             app.logger.error('File upload failed: %s', error)
             flash('Не удалось загрузить файлы. Попробуйте ещё раз.', 'danger')
 
-    # Всегда берём актуальный список из БД — источник правды
     all_files = URLMap.query.all()
     files_to_show = []
     for file in all_files:
-        parts = file.original.split('|||', 1)
-        if len(parts) == 2:
-            name = parts[1]
-        else:
+        try:
+            data = json.loads(file.original)
+            name = data['name']
+        except (json.JSONDecodeError, KeyError):
             name = unquote(file.original.rsplit('/', 1)[-1])
         files_to_show.append({
             'name': name,
@@ -152,5 +164,8 @@ def files_view():
 def redirect_view(short_id):
     """Редирект на оригинальную ссылку по её идентификатору"""
     url_map = URLMap.query.filter_by(short=short_id).first_or_404()
-    original = url_map.original.split('|||', 1)[0]
-    return redirect(original)
+    try:
+        data = json.loads(url_map.original)
+        return redirect(data['url'])
+    except (json.JSONDecodeError, KeyError):
+        return redirect(url_map.original)
