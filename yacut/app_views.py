@@ -19,7 +19,7 @@ RESERVED_SHORT_IDS = {'files'}
 async def _upload_file(file_storage):
     """Загрузка файла на диск"""
     filename = file_storage.filename
-    disk_path = f'app:/{filename}'
+    disk_path = f'/{filename}'
 
     headers = {
         'Authorization': f'OAuth {DISK_TOKEN}',
