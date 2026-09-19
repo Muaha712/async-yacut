@@ -14,6 +14,16 @@ from .models import URLMap
 RESERVED_SHORT_IDS = {'files'}
 
 
+def _run_async(coro):
+    """Запуск асинхронной функции в синхронном контексте."""
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+    return loop.run_until_complete(coro)
+
+
 async def _upload_file(file_storage):
     """Загрузка файла на диск. Возвращает кортеж (download_url, filename)."""
     filename = file_storage.filename
@@ -103,30 +113,35 @@ def files_view():
     """Обработка загрузки файлов и отображения списка загруженных ссылок"""
     form = FileDownloadForm()
 
-    all_files = URLMap.query.all()
-    files_to_show = [
-        {
-            'name': unquote(file.original.rsplit('/', 1)[-1]),
-            'short_link': f'{request.host_url.rstrip("/")}/{file.short}',
-        }
-        for file in all_files
-    ]
-
     if form.validate_on_submit():
         try:
             for file_storage in form.files.data:
-                download_url, filename = asyncio.run(
+                download_url, filename = _run_async(
                     _upload_file(file_storage))
-                short_link = _save_short_link(download_url)
-                db.session.commit()
-                files_to_show.append({
-                    'name': filename,
-                    'short_link': short_link,
-                })
+                # Сохраняем имя файла вместе с URL для корректного отображения
+                original_with_name = f'{download_url}|||{filename}'
+                _save_short_link(original_with_name)
+            db.session.commit()
         except (aiohttp.ClientError, KeyError, TypeError) as error:
             db.session.rollback()
             app.logger.error('File upload failed: %s', error)
             flash('Не удалось загрузить файлы. Попробуйте ещё раз.', 'danger')
+
+    # Всегда берём актуальный список из БД — источник правды
+    all_files = URLMap.query.all()
+    files_to_show = []
+    for file in all_files:
+        parts = file.original.split('|||', 1)
+        if len(parts) == 2:
+            name = parts[1]
+            original_url = parts[0]
+        else:
+            name = unquote(file.original.rsplit('/', 1)[-1])
+            original_url = file.original
+        files_to_show.append({
+            'name': name,
+            'short_link': f'{request.host_url.rstrip("/")}/{file.short}',
+        })
 
     return render_template(
         'upload.html',
@@ -139,4 +154,5 @@ def files_view():
 def redirect_view(short_id):
     """Редирект на оригинальную ссылку по её идентификатору"""
     url_map = URLMap.query.filter_by(short=short_id).first_or_404()
-    return redirect(url_map.original)
+    original = url_map.original.split('|||', 1)[0]
+    return redirect(original)
