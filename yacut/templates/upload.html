@@ -26,10 +26,10 @@
     </div>
   </div>
 
-  {% if uploaded_files %}
+  {% if files_to_show %}
     <div class="row mt-4">
       <div class="col-lg-6 offset-lg-3">
-        {% for file in uploaded_files %}
+        {% for file in files_to_show %}
           <div class="d-flex justify-content-between border-bottom py-2">
             <span>{{ file.name }}</span>
             <a class="regular-link" href="{{ file.short_link }}">{{ file.short_link }}</a>

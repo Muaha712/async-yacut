@@ -19,8 +19,8 @@ async def _upload_file(file_storage):
     filename = file_storage.filename
     disk_path = f'/{filename}'
 
-    DISK_TOKEN = os.getenv('DISK_TOKEN'
-                           ) or 'y0_nbfoiu3445tno35_fd09v854bn2_cs0e8hrb4k'
+    DISK_TOKEN = os.getenv('DISK_TOKEN',
+                           'y0_nbfoiu3445tno35_fd09v854bn2_cs0e8hrb4k')
     headers = {
         'Authorization': f'OAuth {DISK_TOKEN}',
         'Accept': 'application/json',
@@ -102,7 +102,15 @@ def index_view():
 def files_view():
     """Обработка загрузки файлов и отображения списка загруженных ссылок"""
     form = FileDownloadForm()
-    uploaded_files = []
+
+    all_files = URLMap.query.all()
+    files_to_show = [
+        {
+            'name': unquote(file.original.rsplit('/', 1)[-1]),
+            'short_link': f'{request.host_url.rstrip("/")}/{file.short}',
+        }
+        for file in all_files
+    ]
 
     if form.validate_on_submit():
         try:
@@ -110,11 +118,11 @@ def files_view():
                 download_url, filename = asyncio.run(
                     _upload_file(file_storage))
                 short_link = _save_short_link(download_url)
-                uploaded_files.append({
+                db.session.commit()
+                files_to_show.append({
                     'name': filename,
                     'short_link': short_link,
                 })
-            db.session.commit()
         except (aiohttp.ClientError, KeyError, TypeError) as error:
             db.session.rollback()
             app.logger.error('File upload failed: %s', error)
@@ -123,7 +131,7 @@ def files_view():
     return render_template(
         'upload.html',
         form=form,
-        uploaded_files=uploaded_files,
+        files_to_show=files_to_show,
     )
 
 
