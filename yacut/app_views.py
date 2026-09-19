@@ -19,7 +19,7 @@ RESERVED_SHORT_IDS = {'files'}
 async def _upload_file(file_storage):
     """Загрузка файла на диск"""
     filename = file_storage.filename
-    disk_path = f'/{filename}'
+    disk_path = f'app:/{filename}'
 
     headers = {
         'Authorization': f'OAuth {DISK_TOKEN}',
@@ -44,7 +44,7 @@ async def _upload_file(file_storage):
             response.raise_for_status()
 
         async with session.get(
-            f'{API_HOST}/download?path={disk_path}',
+            f'{API_HOST}/download?path=/{filename}',
             headers=headers,
         ) as response:
             response.raise_for_status()
