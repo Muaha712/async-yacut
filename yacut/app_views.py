@@ -7,7 +7,6 @@ import aiohttp
 from flask import flash, redirect, render_template, request
 
 from . import app, db
-from .api_views import get_unique_short_id
 from .constants import API_HOST
 from .forms import FileDownloadForm, URLMapForm
 from .models import URLMap
@@ -79,7 +78,7 @@ async def _upload_file(file_storage):
 
 def _save_short_link(original):
     """Сохранение новой короткой ссылки в БД"""
-    short_id = get_unique_short_id()
+    short_id = URLMap.get_unique_short_id()
     url_map = URLMap(original=original, short=short_id)
     db.session.add(url_map)
     base_url = request.host_url.rstrip('/')
@@ -93,7 +92,7 @@ def index_view():
     short_link = None
 
     if form.validate_on_submit():
-        custom_id = form.custom_id.data or get_unique_short_id()
+        custom_id = form.custom_id.data or URLMap.get_unique_short_id()
         if (
             custom_id in RESERVED_SHORT_IDS
             or URLMap.query.filter_by(short=custom_id).first() is not None

@@ -1,11 +1,13 @@
 import random
 import re
 import string
+from http import HTTPStatus
 
 from flask import jsonify, request
 
 from . import app, db
 from .constants import LINK_LENGTH, SHORT_LINK_LENGTH, SHORT_ID_LENGTH
+from .exceptions import APIError
 from .models import URLMap
 
 SHORT_ID_PATTERN = re.compile(r'^[A-Za-z0-9]+$')
@@ -41,27 +43,37 @@ def create_id():
     """Формирование короткой ссылки"""
     data = request.get_json(silent=True)
     if not data:
-        return jsonify(message='Отсутствует тело запроса'), 400
+        raise APIError(
+            "Отсутствует тело запроса", HTTPStatus.BAD_REQUEST
+        )  # код 400
 
     original = data.get('url')
     if not isinstance(original, str) or not original:
-        return jsonify(message='"url" является обязательным полем!'), 400
+        raise APIError(
+            '"url" является обязательным полем!', HTTPStatus.BAD_REQUEST
+        )  # код 400
+
     if len(original) > LINK_LENGTH:
-        return jsonify(message='Некорректная длина оригинальной ссылки'), 400
+        raise APIError(
+            'Некорректная длина оригинальной ссылки', HTTPStatus.BAD_REQUEST
+        )  # код 400
 
     custom_id = data.get('custom_id')
     if custom_id == '':
         custom_id = None
+
     if custom_id is not None and _invalid_custom_id(custom_id):
-        return jsonify(
-            message='Указано недопустимое имя для короткой ссылки'
-        ), 400
+        raise APIError(
+            'Указано недопустимое имя для короткой ссылки',
+            HTTPStatus.BAD_REQUEST
+        )  # код 400
 
     short_id = custom_id or get_unique_short_id()
     if URLMap.query.filter_by(short=short_id).first() is not None:
-        return jsonify(
-            message='Предложенный вариант короткой ссылки уже существует.'
-        ), 400
+        raise APIError(
+            'Предложенный вариант короткой ссылки уже существует.',
+            HTTPStatus.BAD_REQUEST
+        )  # код 400
 
     url_map = URLMap(original=original, short=short_id)
     db.session.add(url_map)
@@ -70,7 +82,7 @@ def create_id():
     return jsonify(
         url=original,
         short_link=_short_link(short_id),
-    ), 201
+    ), HTTPStatus.CREATED  # код 201
 
 
 @app.route('/api/id/<string:short_id>/', methods=['GET'])
@@ -78,5 +90,6 @@ def get_url(short_id):
     """Получение исходной ссылки."""
     url_map = URLMap.query.filter_by(short=short_id).first()
     if url_map is None:
-        return jsonify(message='Указанный id не найден'), 404
+        raise APIError(
+            'Указанный id не найден', HTTPStatus.NOT_FOUND)  # код 404
     return jsonify(url=url_map.original)
