@@ -2,21 +2,24 @@ from datetime import datetime
 import random
 import string
 
-from . import db
-from .constants import LINK_LENGTH, SHORT_ID_LENGTH
+from flask import url_for
 
-FORBIDDEN_NAMES = ("admin", "login", "api", "test", "help")
+from . import db
+from .constants import LINK_LENGTH, SHORT_ID_LENGTH, SHORT_LINK_LENGTH
+
+FORBIDDEN_NAMES = ("admin", "login", "api", "test", "help", "files")
 
 
 class URLMap(db.Model):
     """Модель для хранения соответствий коротких ссылок и их исходных"""
     id = db.Column(db.Integer, primary_key=True)
     original = db.Column(db.String(LINK_LENGTH), nullable=False)
-    short = db.Column(db.String(LINK_LENGTH), nullable=False)
+    short = db.Column(db.String(SHORT_LINK_LENGTH), nullable=False)
     timestamp = db.Column(db.DateTime, index=True, default=datetime.utcnow)
 
-    def get_unique_short_id():
-        """Создание уникального идентификатора для сокращенной ссылки"""
+    @staticmethod
+    def _generate_short_id():
+        """Генерация уникального короткого идентификатора."""
         alphabet = string.ascii_letters + string.digits
         while True:
             short_id = ''.join(
@@ -24,5 +27,38 @@ class URLMap(db.Model):
             )
             if (
                 URLMap.query.filter_by(short=short_id).first() is None
-            ) or short_id not in FORBIDDEN_NAMES:
+                and short_id not in FORBIDDEN_NAMES
+            ):
                 return short_id
+
+    @classmethod
+    def create_in_db(cls, original, custom_id=None):
+        """Создание новой записи в базе данных."""
+        short_id = custom_id or cls._generate_short_id()
+
+        if (
+            short_id in FORBIDDEN_NAMES
+            or URLMap.query.filter_by(short=short_id).first() is not None
+        ):
+            raise ValueError(
+                'Предложенный вариант короткой ссылки уже существует.'
+            )
+
+        url_map = cls(original=original, short=short_id)
+        db.session.add(url_map)
+        db.session.commit()
+        return url_map
+
+    def to_dict(self):
+        """Возвращает данные объекта для API-ответа."""
+        return {
+            'url': self.original,
+            'short_link': url_for(
+                'redirect_view', short_id=self.short, _external=True
+            ),
+        }
+
+    @staticmethod
+    def get_by_short_id(short_id):
+        """Получение записи по короткому идентификатору."""
+        return URLMap.query.filter_by(short=short_id).first()

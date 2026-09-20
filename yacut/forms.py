@@ -3,7 +3,7 @@ from flask_wtf.file import MultipleFileField
 from wtforms import StringField, SubmitField, URLField
 from wtforms.validators import DataRequired, Length, Optional, Regexp, URL
 
-from .constants import LINK_LENGTH, SHORT_LINK_LENGTH
+from .constants import LINK_LENGTH, SHORT_LINK_LENGTH, SHORT_ID_PATTERN
 
 
 class URLMapForm(FlaskForm):
@@ -23,11 +23,12 @@ class URLMapForm(FlaskForm):
             Length(
                 max=SHORT_LINK_LENGTH,
                 message=(
-                    'Короткая ссылка не должна быть длиннее 16 символов.'
+                    f'Короткая ссылка не должна быть длиннее '
+                    f'{SHORT_LINK_LENGTH} символов.'
                 ),
             ),
             Regexp(
-                r'^[A-Za-z0-9]+$',
+                SHORT_ID_PATTERN,
                 message='Допустимы только латинские буквы и цифры.',
             ),
         ],

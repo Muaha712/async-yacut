@@ -7,11 +7,9 @@ import aiohttp
 from flask import flash, redirect, render_template, request
 
 from . import app, db
-from .constants import API_HOST
+from .constants import API_HOST, RESERVED_SHORT_IDS
 from .forms import FileDownloadForm, URLMapForm
 from .models import URLMap
-
-RESERVED_SHORT_IDS = {'files'}
 
 
 def _run_async(coro):
@@ -78,11 +76,9 @@ async def _upload_file(file_storage):
 
 def _save_short_link(original):
     """Сохранение новой короткой ссылки в БД"""
-    short_id = URLMap.get_unique_short_id()
-    url_map = URLMap(original=original, short=short_id)
-    db.session.add(url_map)
+    url_map = URLMap.create_in_db(original)
     base_url = request.host_url.rstrip('/')
-    return f'{base_url}/{short_id}'
+    return f'{base_url}/{url_map.short}'
 
 
 @app.route('/', methods=['GET', 'POST'])
@@ -92,24 +88,18 @@ def index_view():
     short_link = None
 
     if form.validate_on_submit():
-        custom_id = form.custom_id.data or URLMap.get_unique_short_id()
-        if (
-            custom_id in RESERVED_SHORT_IDS
-            or URLMap.query.filter_by(short=custom_id).first() is not None
-        ):
+        custom_id = form.custom_id.data or None
+        try:
+            url_map = URLMap.create_in_db(
+                form.original_link.data, custom_id
+            )
+            base_url = request.host_url.rstrip('/')
+            short_link = f'{base_url}/{url_map.short}'
+        except ValueError:
             flash(
                 'Предложенный вариант короткой ссылки уже существует.',
                 'danger',
             )
-        else:
-            url_map = URLMap(
-                original=form.original_link.data,
-                short=custom_id,
-            )
-            db.session.add(url_map)
-            db.session.commit()
-            base_url = request.host_url.rstrip('/')
-            short_link = f'{base_url}/{custom_id}'
 
     return render_template(
         'index.html',
