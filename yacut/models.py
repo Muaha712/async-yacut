@@ -5,9 +5,12 @@ import string
 from flask import url_for
 
 from . import db
-from .constants import LINK_LENGTH, SHORT_ID_LENGTH, SHORT_LINK_LENGTH
-
-FORBIDDEN_NAMES = ("admin", "login", "api", "test", "help", "files")
+from .constants import (
+    LINK_LENGTH,
+    SHORT_ID_LENGTH,
+    SHORT_LINK_LENGTH,
+    FORBIDDEN_NAMES
+)
 
 
 class URLMap(db.Model):
@@ -15,6 +18,7 @@ class URLMap(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     original = db.Column(db.String(LINK_LENGTH), nullable=False)
     short = db.Column(db.String(SHORT_LINK_LENGTH), nullable=False)
+    name = db.Column(db.String(256), nullable=True)
     timestamp = db.Column(db.DateTime, index=True, default=datetime.utcnow)
 
     @staticmethod
@@ -32,7 +36,7 @@ class URLMap(db.Model):
                 return short_id
 
     @classmethod
-    def create_in_db(cls, original, custom_id=None):
+    def create_in_db(cls, original, custom_id=None, name=None):
         """Создание новой записи в базе данных."""
         short_id = custom_id or cls._generate_short_id()
 
@@ -44,7 +48,7 @@ class URLMap(db.Model):
                 'Предложенный вариант короткой ссылки уже существует.'
             )
 
-        url_map = cls(original=original, short=short_id)
+        url_map = cls(original=original, short=short_id, name=name)
         db.session.add(url_map)
         db.session.commit()
         return url_map
@@ -62,3 +66,10 @@ class URLMap(db.Model):
     def get_by_short_id(short_id):
         """Получение записи по короткому идентификатору."""
         return URLMap.query.filter_by(short=short_id).first()
+
+    @staticmethod
+    def is_short_id_available(short_id):
+        """Проверка, что короткая ссылка свободна."""
+        if short_id in FORBIDDEN_NAMES:
+            return False
+        return URLMap.query.filter_by(short=short_id).first() is None

@@ -1,5 +1,4 @@
 import asyncio
-import json
 import os
 from urllib.parse import unquote
 
@@ -7,7 +6,7 @@ import aiohttp
 from flask import flash, redirect, render_template, request
 
 from . import app, db
-from .constants import API_HOST, RESERVED_SHORT_IDS
+from .constants import API_HOST, FILES_PREFIX
 from .forms import FileDownloadForm, URLMapForm
 from .models import URLMap
 
@@ -74,32 +73,27 @@ async def _upload_file(file_storage):
     return download_data['href'], filename
 
 
-def _save_short_link(original):
-    """Сохранение новой короткой ссылки в БД"""
-    url_map = URLMap.create_in_db(original)
-    base_url = request.host_url.rstrip('/')
-    return f'{base_url}/{url_map.short}'
-
-
 @app.route('/', methods=['GET', 'POST'])
 def index_view():
     """Главная страница приложения"""
     form = URLMapForm()
     short_link = None
 
-    if form.validate_on_submit():
-        custom_id = form.custom_id.data or None
-        try:
-            url_map = URLMap.create_in_db(
-                form.original_link.data, custom_id
-            )
-            base_url = request.host_url.rstrip('/')
-            short_link = f'{base_url}/{url_map.short}'
-        except ValueError:
-            flash(
-                'Предложенный вариант короткой ссылки уже существует.',
-                'danger',
-            )
+    if not form.validate_on_submit():
+        return render_template('index.html', form=form, short_link=short_link)
+
+    custom_id = form.custom_id.data or None
+    if not URLMap.is_short_id_available(custom_id):
+        flash(
+            'Предложенный вариант короткой ссылки уже существует.',
+            'danger',
+        )
+    else:
+        url_map = URLMap.create_in_db(
+            form.original_link.data, custom_id
+        )
+        base_url = request.host_url.rstrip('/')
+        short_link = f'{base_url}/{url_map.short}'
 
     return render_template(
         'index.html',
@@ -108,42 +102,47 @@ def index_view():
     )
 
 
-@app.route('/files', methods=['GET', 'POST'])
+@app.route(FILES_PREFIX, methods=['GET', 'POST'])
 def files_view():
     """Обработка загрузки файлов и отображения списка загруженных ссылок"""
     form = FileDownloadForm()
 
-    if form.validate_on_submit():
-        try:
-            uploaded_files_data = _run_async(
-                _upload_files_batch(form.files.data))
-            for download_url, filename in uploaded_files_data:
-                data_to_save = json.dumps({
-                    'url': download_url,
-                    'name': filename,
-                })
-                _save_short_link(data_to_save)
-            db.session.commit()
-        except (
-            aiohttp.ClientError, KeyError, TypeError, RuntimeError
-        ) as error:
-            db.session.rollback()
-            app.logger.error('File upload failed: %s', error)
-            flash('Не удалось загрузить файлы. Попробуйте ещё раз.', 'danger')
+    if not form.validate_on_submit():
+        all_files = URLMap.query.all()
+        files_to_show = [
+            {
+                'name': file.name or unquote(file.original.rsplit('/', 1)[-1]),
+                'short_link': f'{request.host_url.rstrip("/")}/{file.short}',
+            }
+            for file in all_files
+        ]
+        return render_template(
+            'upload.html',
+            form=form,
+            files_to_show=files_to_show,
+        )
+
+    try:
+        uploaded_files_data = _run_async(
+            _upload_files_batch(form.files.data))
+        for download_url, filename in uploaded_files_data:
+            URLMap.create_in_db(download_url, name=filename)
+        db.session.commit()
+    except (
+        aiohttp.ClientError, KeyError, TypeError, RuntimeError
+    ) as error:
+        db.session.rollback()
+        app.logger.error('File upload failed: %s', error)
+        flash('Не удалось загрузить файлы. Попробуйте ещё раз.', 'danger')
 
     all_files = URLMap.query.all()
-    files_to_show = []
-    for file in all_files:
-        try:
-            data = json.loads(file.original)
-            name = data['name']
-        except (json.JSONDecodeError, KeyError):
-            name = unquote(file.original.rsplit('/', 1)[-1])
-        files_to_show.append({
-            'name': name,
+    files_to_show = [
+        {
+            'name': file.name or unquote(file.original.rsplit('/', 1)[-1]),
             'short_link': f'{request.host_url.rstrip("/")}/{file.short}',
-        })
-
+        }
+        for file in all_files
+    ]
     return render_template(
         'upload.html',
         form=form,
@@ -155,8 +154,4 @@ def files_view():
 def redirect_view(short_id):
     """Редирект на оригинальную ссылку по её идентификатору"""
     url_map = URLMap.query.filter_by(short=short_id).first_or_404()
-    try:
-        data = json.loads(url_map.original)
-        return redirect(data['url'])
-    except (json.JSONDecodeError, KeyError):
-        return redirect(url_map.original)
+    return redirect(url_map.original)
