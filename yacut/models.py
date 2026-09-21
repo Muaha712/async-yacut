@@ -18,8 +18,16 @@ class URLMap(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     original = db.Column(db.String(LINK_LENGTH), nullable=False)
     short = db.Column(db.String(SHORT_LINK_LENGTH), nullable=False)
-    name = db.Column(db.String(256), nullable=True)
+    name = db.Column(db.String(LINK_LENGTH), nullable=True)
     timestamp = db.Column(db.DateTime, index=True, default=datetime.utcnow)
+
+    @staticmethod
+    def _is_valid_short_id(short_id):
+        """Проверка, что short_id не запрещён и не занят."""
+        return (
+            short_id not in FORBIDDEN_NAMES
+            and URLMap.query.filter_by(short=short_id).first() is None
+        )
 
     @staticmethod
     def _generate_short_id():
@@ -29,21 +37,14 @@ class URLMap(db.Model):
             short_id = ''.join(
                 random.choice(alphabet) for _ in range(SHORT_ID_LENGTH)
             )
-            if (
-                URLMap.query.filter_by(short=short_id).first() is None
-                and short_id not in FORBIDDEN_NAMES
-            ):
+            if URLMap._is_valid_short_id(short_id):
                 return short_id
 
     @classmethod
     def create_in_db(cls, original, custom_id=None, name=None):
         """Создание новой записи в базе данных."""
         short_id = custom_id or cls._generate_short_id()
-
-        if (
-            short_id in FORBIDDEN_NAMES
-            or URLMap.query.filter_by(short=short_id).first() is not None
-        ):
+        if custom_id is not None and not cls._is_valid_short_id(short_id):
             raise ValueError(
                 'Предложенный вариант короткой ссылки уже существует.'
             )

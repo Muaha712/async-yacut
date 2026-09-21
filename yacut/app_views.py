@@ -102,7 +102,7 @@ def index_view():
     )
 
 
-@app.route(FILES_PREFIX, methods=['GET', 'POST'])
+@app.route(f'/{FILES_PREFIX}', methods=['GET', 'POST'])
 def files_view():
     """Обработка загрузки файлов и отображения списка загруженных ссылок"""
     form = FileDownloadForm()

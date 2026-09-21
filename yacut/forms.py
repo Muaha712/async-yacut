@@ -23,7 +23,7 @@ class URLMapForm(FlaskForm):
             Length(
                 max=SHORT_LINK_LENGTH,
                 message=(
-                    f'Короткая ссылка не должна быть длиннее '
+                    'Короткая ссылка не должна быть длиннее '
                     f'{SHORT_LINK_LENGTH} символов.'
                 ),
             ),
