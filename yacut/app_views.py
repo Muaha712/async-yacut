@@ -83,17 +83,12 @@ def index_view():
         return render_template('index.html', form=form, short_link=short_link)
 
     custom_id = form.custom_id.data or None
-    if not URLMap.is_short_id_available(custom_id):
-        flash(
-            'Предложенный вариант короткой ссылки уже существует.',
-            'danger',
-        )
+    try:
+        url_map = URLMap.create_in_db(form.original_link.data, custom_id)
+    except ValueError:
+        flash('Предложенный вариант короткой ссылки уже существует.', 'danger')
     else:
-        url_map = URLMap.create_in_db(
-            form.original_link.data, custom_id
-        )
-        base_url = request.host_url.rstrip('/')
-        short_link = f'{base_url}/{url_map.short}'
+        short_link = url_map.to_dict()['short_link']
 
     return render_template(
         'index.html',
@@ -112,7 +107,7 @@ def files_view():
         files_to_show = [
             {
                 'name': file.name or unquote(file.original.rsplit('/', 1)[-1]),
-                'short_link': f'{request.host_url.rstrip("/")}/{file.short}',
+                'short_link': file.to_dict()['short_link'],
             }
             for file in all_files
         ]
@@ -139,7 +134,7 @@ def files_view():
     files_to_show = [
         {
             'name': file.name or unquote(file.original.rsplit('/', 1)[-1]),
-            'short_link': f'{request.host_url.rstrip("/")}/{file.short}',
+            'short_link': file.to_dict()['short_link'],
         }
         for file in all_files
     ]
