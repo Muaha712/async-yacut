@@ -3,7 +3,7 @@ import os
 from urllib.parse import unquote
 
 import aiohttp
-from flask import flash, redirect, render_template, request
+from flask import flash, redirect, render_template
 
 from . import app, db
 from .constants import API_HOST, FILES_PREFIX
