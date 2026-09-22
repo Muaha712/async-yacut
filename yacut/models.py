@@ -67,10 +67,3 @@ class URLMap(db.Model):
     def get_by_short_id(short_id):
         """Получение записи по короткому идентификатору."""
         return URLMap.query.filter_by(short=short_id).first()
-
-    @staticmethod
-    def is_short_id_available(short_id):
-        """Проверка, что короткая ссылка свободна."""
-        if short_id in FORBIDDEN_NAMES:
-            return False
-        return URLMap.query.filter_by(short=short_id).first() is None
