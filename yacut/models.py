@@ -26,7 +26,7 @@ class URLMap(db.Model):
         """Проверка, что short_id не запрещён и не занят."""
         return (
             short_id not in FORBIDDEN_NAMES
-            and URLMap.query.filter_by(short=short_id).first() is None
+            and URLMap().get_by_short_id(short_id) is None
         )
 
     @staticmethod
